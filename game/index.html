@@ -2,16 +2,35 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Aurelia Vale - The Dawn Shards</title>
 <style>
-  html, body { margin: 0; padding: 0; background: #10221c; overflow: hidden; height: 100%; }
-  #wrap { display: flex; align-items: center; justify-content: center; height: 100vh; }
-  canvas { display: block; box-shadow: 0 18px 60px rgba(0,0,0,.55); background: #69a84f; }
+  html, body { margin: 0; padding: 0; background: #16264d; overflow: hidden; height: 100%; touch-action: none; }
+  canvas { position: fixed; inset: 0; display: block; }
+  #hud { z-index: 2; }
+  #touch { position: fixed; inset: 0; z-index: 3; pointer-events: none; }
+  #joy {
+    position: absolute; left: 22px; bottom: 30px; width: 124px; height: 124px;
+    border-radius: 50%; border: 2px solid rgba(255,255,255,.45);
+    background: rgba(10,20,34,.30); pointer-events: auto; touch-action: none;
+  }
+  #joyKnob {
+    position: absolute; left: 50%; top: 50%; width: 52px; height: 52px;
+    margin: -26px 0 0 -26px; border-radius: 50%;
+    background: rgba(255,216,115,.85); border: 2px solid rgba(255,255,255,.7);
+  }
+  #btns { position: absolute; right: 20px; bottom: 30px; display: flex; flex-direction: column; gap: 12px; }
+  #btns button {
+    width: 56px; height: 56px; border-radius: 50%; pointer-events: auto; touch-action: none;
+    border: 2px solid rgba(255,255,255,.55); background: rgba(10,20,34,.42);
+    color: #ffe9b8; font-size: 16px; font-weight: 700;
+  }
+  #btns button:active { background: rgba(255,216,115,.55); }
 </style>
 </head>
 <body>
-<div id="wrap"><canvas id="game" width="1280" height="720"></canvas></div>
+<canvas id="game" width="1280" height="720"></canvas>
+<canvas id="hud" width="1280" height="720"></canvas>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>
