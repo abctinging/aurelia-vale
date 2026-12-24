@@ -96,12 +96,12 @@ export function buildWorld() {
     return tiles[ty * cols + tx];
   };
   const trees = [], rocks = [], flowers = [], houses = [];
-  for (let i = 0; i < 2600 && trees.length < 520; i++) {
+  for (let i = 0; i < 2600 && trees.length < 435; i++) {
     const x = 60 + rng() * (WORLD_W - 120), y = 60 + rng() * (WORLD_H - 120);
     const t = tileAt(x, y);
     if (!['grass', 'meadow', 'hill'].includes(t.kind)) continue;
-    if (roadDistance(x, y) < 70) continue;
-    if (LANDMARKS.some((l) => dist(x, y, l.x, l.y) < 150)) continue;
+    if (roadDistance(x, y) < 108) continue;
+    if (LANDMARKS.some((l) => dist(x, y, l.x, l.y) < 245)) continue;
     const forest = Math.sin(x * 0.0011) + Math.cos(y * 0.0013) > 0.15;
     if (!forest && rng() > 0.3) continue;
     trees.push({ x, y, s: 0.75 + rng() * 0.7, hue: rng(), pine: t.e > 0.35 || rng() > 0.72 });
@@ -154,5 +154,59 @@ export function buildWorld() {
   }
   const sheep = [];
   for (let i = 0; i < 10; i++) sheep.push({ x: 1080 + rng() * 420, y: 880 + rng() * 260, phase: rng() * 6.28 });
-  return { tiles, cols, rows, tileAt, trees, rocks, flowers, houses, shards, npcs, slimes, sheep };
+  // Sky rings for the glider: golden hoops strung between the high
+  // places, so a leap from the lighthouse becomes a flight home.
+  const rings = [
+    [2140, 470, 300], [1960, 560, 285], [1780, 430, 320], [1580, 380, 300],
+    [1400, 470, 285], [1220, 620, 270], [1050, 760, 255], [880, 920, 240],
+    [760, 1080, 225], [1980, 760, 260], [2050, 1050, 240], [2050, 1300, 225],
+  ].map(([x, y, z], i) => ({ id: i, x, y, z, taken: false }));
+  // Glow mushrooms in the damp hollows; they light up after rain.
+  const mushrooms = [];
+  for (let i = 0; i < 900 && mushrooms.length < 90; i++) {
+    const x = 70 + rng() * (WORLD_W - 140), y = 70 + rng() * (WORLD_H - 140);
+    const t = tileAt(x, y);
+    if (!['grass', 'meadow', 'hill'].includes(t.kind) || roadDistance(x, y) < 58) continue;
+    mushrooms.push({ x, y, s: 0.7 + rng() * 0.9, hue: rng() });
+  }
+  return { tiles, cols, rows, tileAt, trees, rocks, flowers, houses, shards, npcs, slimes, sheep, rings, mushrooms };
+}
+
+// --- 3D ground -----------------------------------------------------------
+// The vale is a heightfield: elevation() becomes real hills, the river is
+// carved into a channel, roads and landmark terraces are flattened so
+// buildings and the cart sit level.
+export const WATER_Z = -15;
+const landmarkBase = LANDMARKS.map((l) => ({ ...l, z: 30 + elevation(l.x, l.y) * 42 }));
+export function groundHeight(x, y) { return heightAt(x, y, true); }
+// Terrain mesh height: same land, but the river stays carved under roads
+// so bridges actually span water.
+export function terrainHeight(x, y) { return heightAt(x, y, false); }
+function heightAt(x, y, forActor) {
+  let z = 30 + elevation(x, y) * 42;
+  // Gentle extra relief so slopes catch the light.
+  z += Math.sin(x * 0.011) * Math.cos(y * 0.009) * 3.2;
+  const rd = roadDistance(x, y);
+  if (forActor && rd < 60) { // roads hug a smoothed version of the hill
+    const smooth = 30 + elevation(Math.round(x / 160) * 160, Math.round(y / 160) * 160) * 42;
+    const t = clamp(rd / 60, 0, 1);
+    z = smooth + (z - smooth) * t;
+  }
+  for (const l of landmarkBase) {
+    const d = dist(x, y, l.x, l.y);
+    if (d < 150) {
+      const t = clamp((d - 65) / 85, 0, 1);
+      z = l.z + (z - l.z) * (t * t * (3 - 2 * t));
+    }
+  }
+  const rv = riverDistance(x, y);
+  if (rv < 95 && !(forActor && roadDistance(x, y) < 36)) { // actors cross on bridges // carve the river channel below water level
+    const t = clamp(rv / 95, 0, 1);
+    z = -26 + (z + 26) * (t * t * (3 - 2 * t));
+  }
+  return z;
+}
+export function landmarkZ(id) {
+  const l = landmarkBase.find((m) => m.id === id);
+  return l ? l.z : 0;
 }
